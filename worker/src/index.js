@@ -36,6 +36,10 @@ async function fetchAllJobs() {
     const page = await response.json();
     if (!Array.isArray(page.results)) throw new Error('PyjamaHR returned an invalid response.');
     page.results.forEach((job) => {
+      // The API also returns roles marked as internally published. They are
+      // visible to API consumers but intentionally hidden from the public
+      // PyjamaHR careers page, so never expose them in the referral form.
+      if (job.published_internally !== false) return;
       const id = String(job.id ?? '');
       const title = typeof job.title === 'string' ? job.title.trim() : '';
       if (!/^\d{1,19}$/.test(id) || !title) throw new Error('PyjamaHR returned an invalid role.');

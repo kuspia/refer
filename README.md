@@ -36,7 +36,7 @@ Then open `http://localhost:8000/`.
 
 ## Live official roles
 
-PyjamaHR does not allow direct browser requests from GitHub Pages. The Cloudflare Worker fetches every paginated jobs page server-side and returns only the active role IDs and titles. Its public response is never cached by the site, so roles are loaded when the form opens and checked again before link generation and before Gmail is revealed.
+PyjamaHR does not allow direct browser requests from GitHub Pages. The Cloudflare Worker fetches every paginated jobs page server-side and returns only publicly published role IDs and titles (`published_internally: false`), matching the public careers page. Its public response is never cached by the site, so roles are loaded when the form opens and checked again before link generation and before Gmail is revealed.
 
 Deploy Worker changes from `worker/` with:
 
