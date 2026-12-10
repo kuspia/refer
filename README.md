@@ -8,7 +8,7 @@ A GitHub Pages site with a small Cloudflare Worker that turns a validated candid
    The role must be selected from the live official PyjamaHR careers response returned through the Worker.
 2. The browser converts the data to a compact positional JSON format, compresses it with `deflate`, encrypts it with a fresh AES-256-GCM key, and stores the result plus key in the URL fragment.
 3. The candidate sends the generated HTTPS link to Kushagra.
-4. `/mail/` first requires the private-device local-storage key. It then fetches the live roles again, verifies the exact Job ID/title pair, and opens Gmail addressed to `REDACTED`.
+4. `/mail/` first requires the private-device local-storage key. It then fetches the live roles again, verifies the exact Job ID/title pair, and loads the `HR_MAIL` repository variable (comma-separated; first address is To, the rest CC) with the device token and opens Gmail.
 
 No candidate data, link, or URL fragment is sent to the Worker. The fragment is not included in HTTP requests, though anyone who receives the complete URL can technically decrypt its contents outside this UI.
 
