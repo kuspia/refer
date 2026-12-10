@@ -3,6 +3,8 @@
 
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
+  const CURVE = { name: 'ECDH', namedCurve: 'P-256' };
+  const RECIPIENT_PUBLIC_KEY = 'BO4ksRbF-LTGSsMAUbHUH2AXAOx2DiAnJ9yGIeaGydKG5DyCjklWmociuJ85GYSrtHUhNDxG5W3cUOkBYs6cyjg';
 
   function bytesToBase64Url(bytes) {
     let binary = '';
@@ -33,32 +35,38 @@
     return new Uint8Array(await new Response(stream).arrayBuffer());
   }
 
-  async function pack(payload) {
-    if (!window.crypto?.subtle) throw new Error('Secure link generation needs HTTPS or localhost.');
-    const json = JSON.stringify(payload);
-    const compressed = await compress(encoder.encode(json));
-    const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']);
-    const rawKey = new Uint8Array(await crypto.subtle.exportKey('raw', key));
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const encrypted = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, compressed.bytes));
-    return ['v1', compressed.method, bytesToBase64Url(iv), bytesToBase64Url(encrypted), bytesToBase64Url(rawKey)].join('.');
+  async function deriveAesKey(privateKey, publicKey, usage) {
+    return crypto.subtle.deriveKey({ name: 'ECDH', public: publicKey }, privateKey, { name: 'AES-GCM', length: 256 }, false, [usage]);
   }
 
-  async function unpack(token) {
+  async function pack(payload) {
+    if (!window.crypto?.subtle) throw new Error('Secure link generation needs HTTPS or localhost.');
+    const compressed = await compress(encoder.encode(JSON.stringify(payload)));
+    const recipient = await crypto.subtle.importKey('raw', base64UrlToBytes(RECIPIENT_PUBLIC_KEY), CURVE, false, []);
+    const ephemeral = await crypto.subtle.generateKey(CURVE, true, ['deriveKey']);
+    const key = await deriveAesKey(ephemeral.privateKey, recipient, 'encrypt');
+    const ephemeralRaw = new Uint8Array(await crypto.subtle.exportKey('raw', ephemeral.publicKey));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const encrypted = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, compressed.bytes));
+    return ['v2', compressed.method, bytesToBase64Url(iv), bytesToBase64Url(encrypted), bytesToBase64Url(ephemeralRaw)].join('.');
+  }
+
+  async function unpack(token, privateJwk) {
     if (!window.crypto?.subtle) throw new Error('Secure link opening needs HTTPS or localhost.');
-    const [version, method, encodedIv, encodedData, encodedKey, ...extra] = token.split('.');
-    if (version !== 'v1' || !['d', 'n'].includes(method) || !encodedIv || !encodedData || !encodedKey || extra.length) {
-      throw new Error('This referral link is incomplete or has an unsupported format.');
+    const [version, method, encodedIv, encodedData, encodedEphemeral, ...extra] = token.split('.');
+    if (version !== 'v2' || !['d', 'n'].includes(method) || !encodedIv || !encodedData || !encodedEphemeral || extra.length) {
+      throw new Error('This referral link is incomplete or has an unsupported format. Ask the candidate to generate a new link.');
     }
-    const key = await crypto.subtle.importKey('raw', base64UrlToBytes(encodedKey), 'AES-GCM', false, ['decrypt']);
+    const privateKey = await crypto.subtle.importKey('jwk', privateJwk, CURVE, false, ['deriveKey']);
+    const ephemeral = await crypto.subtle.importKey('raw', base64UrlToBytes(encodedEphemeral), CURVE, false, []);
+    const key = await deriveAesKey(privateKey, ephemeral, 'decrypt');
     let decrypted;
     try {
       decrypted = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: base64UrlToBytes(encodedIv) }, key, base64UrlToBytes(encodedData)));
     } catch {
       throw new Error('This referral link is damaged or has been changed.');
     }
-    const plain = await decompress(decrypted, method);
-    return JSON.parse(decoder.decode(plain));
+    return JSON.parse(decoder.decode(await decompress(decrypted, method)));
   }
 
   window.ReferralCodec = { pack, unpack };
