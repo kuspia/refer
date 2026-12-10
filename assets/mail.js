@@ -5,6 +5,7 @@
   const CC = 'REDACTED';
   const REFERRER_NAME = 'Kushagra Shukla';
   const GITHUB_TOKEN_KEY = 'kushagraReferralContentsToken';
+  const REPOSITORY_API = 'https://api.github.com/repos/kuspia/refer';
   const COUNTER_API = 'https://api.github.com/repos/kuspia/refer/contents/data/counter.json';
   const COUNTER_PUBLIC_URL = 'https://raw.githubusercontent.com/kuspia/refer/main/data/counter.json';
   const loadingState = document.querySelector('#loading-state');
@@ -195,10 +196,21 @@
     return localStorage.getItem(GITHUB_TOKEN_KEY)?.trim() || '';
   }
 
+  async function tokenCanWrite(githubToken) {
+    try {
+      const response = await fetch(REPOSITORY_API, { headers: githubHeaders(githubToken), cache: 'no-store' });
+      if (!response.ok) return false;
+      const repository = await response.json();
+      return repository?.permissions?.push === true;
+    } catch {
+      return false;
+    }
+  }
+
   async function init() {
     loadReferralCount();
     authorizedGithubToken = getConfiguredDeviceToken();
-    if (!authorizedGithubToken) {
+    if (!authorizedGithubToken || !await tokenCanWrite(authorizedGithubToken)) {
       showRestricted();
       return;
     }
