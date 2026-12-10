@@ -3,8 +3,9 @@
 
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
-  const CURVE = { name: 'ECDH', namedCurve: 'P-256' };
-  const RECIPIENT_PUBLIC_KEY = 'BO4ksRbF-LTGSsMAUbHUH2AXAOx2DiAnJ9yGIeaGydKG5DyCjklWmociuJ85GYSrtHUhNDxG5W3cUOkBYs6cyjg';
+  const CURVE = { name: 'X25519' };
+  const PKCS8_PREFIX = Uint8Array.from([0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x6e, 0x04, 0x22, 0x04, 0x20]);
+  const RECIPIENT_PUBLIC_KEY = 'LQpTT69ZAVeDIfFCjggDHzRMt6mfOZBfrI9CTxv0Ezk';
 
   function bytesToBase64Url(bytes) {
     let binary = '';
@@ -36,7 +37,15 @@
   }
 
   async function deriveAesKey(privateKey, publicKey, usage) {
-    return crypto.subtle.deriveKey({ name: 'ECDH', public: publicKey }, privateKey, { name: 'AES-GCM', length: 256 }, false, [usage]);
+    return crypto.subtle.deriveKey({ name: 'X25519', public: publicKey }, privateKey, { name: 'AES-GCM', length: 256 }, false, [usage]);
+  }
+
+  async function privateKeyFromToken(githubToken) {
+    const seed = new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(githubToken)));
+    const pkcs8 = new Uint8Array(PKCS8_PREFIX.length + seed.length);
+    pkcs8.set(PKCS8_PREFIX);
+    pkcs8.set(seed, PKCS8_PREFIX.length);
+    return crypto.subtle.importKey('pkcs8', pkcs8, CURVE, false, ['deriveKey']);
   }
 
   async function pack(payload) {
@@ -48,16 +57,16 @@
     const ephemeralRaw = new Uint8Array(await crypto.subtle.exportKey('raw', ephemeral.publicKey));
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const encrypted = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, compressed.bytes));
-    return ['v2', compressed.method, bytesToBase64Url(iv), bytesToBase64Url(encrypted), bytesToBase64Url(ephemeralRaw)].join('.');
+    return ['v3', compressed.method, bytesToBase64Url(iv), bytesToBase64Url(encrypted), bytesToBase64Url(ephemeralRaw)].join('.');
   }
 
-  async function unpack(token, privateJwk) {
+  async function unpack(token, githubToken) {
     if (!window.crypto?.subtle) throw new Error('Secure link opening needs HTTPS or localhost.');
     const [version, method, encodedIv, encodedData, encodedEphemeral, ...extra] = token.split('.');
-    if (version !== 'v2' || !['d', 'n'].includes(method) || !encodedIv || !encodedData || !encodedEphemeral || extra.length) {
+    if (version !== 'v3' || !['d', 'n'].includes(method) || !encodedIv || !encodedData || !encodedEphemeral || extra.length) {
       throw new Error('This referral link is incomplete or has an unsupported format. Ask the candidate to generate a new link.');
     }
-    const privateKey = await crypto.subtle.importKey('jwk', privateJwk, CURVE, false, ['deriveKey']);
+    const privateKey = await privateKeyFromToken(githubToken);
     const ephemeral = await crypto.subtle.importKey('raw', base64UrlToBytes(encodedEphemeral), CURVE, false, []);
     const key = await deriveAesKey(privateKey, ephemeral, 'decrypt');
     let decrypted;

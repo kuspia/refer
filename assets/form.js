@@ -77,14 +77,12 @@
     const button = document.querySelector('#save-github-token');
     button.disabled = true;
     button.textContent = 'Verifying…';
-    tokenSetupStatus.textContent = 'Checking repository, Contents and Variables access…';
+    tokenSetupStatus.textContent = 'Checking repository and Contents access…';
     try {
       const response = await fetch(REPOSITORY_API, { headers: githubHeaders(token), cache: 'no-store' });
       if (!response.ok) throw new Error(response.status === 401 || response.status === 403 ? 'Token rejected. Check its expiry and Contents permission.' : `GitHub returned ${response.status}.`);
       const repository = await response.json();
       if (!repository?.permissions?.push) throw new Error('The token can read this repository but cannot update files. Grant Contents: read and write.');
-      const keyResponse = await fetch(`${REPOSITORY_API}/actions/variables/REFERRAL_PRIVATE_KEY`, { headers: githubHeaders(token), cache: 'no-store' });
-      if (!keyResponse.ok) throw new Error('The token cannot read the decryption key. Grant Variables: read.');
       localStorage.setItem(GITHUB_TOKEN_KEY, token);
       tokenInput.value = '';
       tokenSetupStatus.textContent = 'Verified and saved on this device ✓';

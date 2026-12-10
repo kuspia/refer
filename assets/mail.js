@@ -6,7 +6,6 @@
   const REFERRER_NAME = 'Kushagra Shukla';
   const GITHUB_TOKEN_KEY = 'kushagraReferralContentsToken';
   const REPOSITORY_API = 'https://api.github.com/repos/kuspia/refer';
-  const PRIVATE_KEY_API = 'https://api.github.com/repos/kuspia/refer/actions/variables/REFERRAL_PRIVATE_KEY';
   const COUNTER_API = 'https://api.github.com/repos/kuspia/refer/contents/data/counter.json';
   const COUNTER_PUBLIC_URL = 'https://raw.githubusercontent.com/kuspia/refer/main/data/counter.json';
   const loadingState = document.querySelector('#loading-state');
@@ -208,15 +207,6 @@
     }
   }
 
-  async function fetchPrivateKey(githubToken) {
-    const response = await fetch(PRIVATE_KEY_API, { headers: githubHeaders(githubToken), cache: 'no-store' });
-    if (!response.ok) throw new Error(response.status === 403 || response.status === 404
-      ? 'Your saved GitHub token cannot read the decryption key. Add Variables: Read access for kuspia/refer to the token.'
-      : `GitHub returned ${response.status} while loading the decryption key.`);
-    const variable = await response.json();
-    return JSON.parse(variable.value);
-  }
-
   async function init() {
     loadReferralCount();
     authorizedGithubToken = getConfiguredDeviceToken();
@@ -234,7 +224,7 @@
       return;
     }
     try {
-      const payload = fromWire(await window.ReferralCodec.unpack(token, await fetchPrivateKey(authorizedGithubToken)));
+      const payload = fromWire(await window.ReferralCodec.unpack(token, authorizedGithubToken));
       if (!isValidPayload(payload)) throw new Error('The referral data does not pass validation. Please ask the candidate to generate a new link.');
       render(payload);
     } catch (error) {
