@@ -236,7 +236,7 @@
         ? 'Acknowledged, generate link <span>→</span>'
         : allChecked
           ? "Keep reading, don't skip <span>→</span>"
-          : 'Acknowledge both to continue <span>→</span>';
+          : 'Acknowledge all to continue <span>→</span>';
     }
   }
 
@@ -248,8 +248,7 @@
     document.querySelector('#review-list').innerHTML = `
       <label class="confirm-check"><input type="checkbox" data-confirm-check /><span class="check-icon">✓</span><span>The recommendation is written in the third person, is clear, neatly written, and checked for spelling and grammar errors.</span></label>
       <label class="confirm-check"><input type="checkbox" data-confirm-check /><span class="check-icon">✓</span><span>Latest résumé is public and includes email, phone, GitHub, and LinkedIn.</span></label>
-      <label class="confirm-check"><input type="checkbox" data-confirm-check /><span class="check-icon">✓</span><span>The communication and problem-solving proficiency ratings are truthful and not misleading to the best of my knowledge.</span></label>
-      <label class="confirm-check"><input type="checkbox" data-confirm-check /><span class="check-icon">✓</span><span>The job link I pasted is real and still open. It is not closed, too old, or a fake or dummy link.</span></label>`;
+      <label class="confirm-check"><input type="checkbox" data-confirm-check /><span class="check-icon">✓</span><span>The communication and problem-solving proficiency ratings are truthful and not misleading to the best of my knowledge.</span></label>`;
     startReadingTimer(DETAILS_REVIEW_MINIMUM_MS);
     updateChecklistAction();
     confirmDialog.showModal();
@@ -276,10 +275,11 @@
     confirmationStep = 3;
     document.querySelector('#modal-step').textContent = 'Candidate acknowledgement';
     document.querySelector('#modal-title').textContent = 'Please acknowledge before sharing';
-    document.querySelector('#modal-copy').textContent = 'Turn both items green to confirm that you understand the referral process.';
+    document.querySelector('#modal-copy').textContent = 'Turn all three items green to confirm that you understand the referral process.';
     document.querySelector('#review-list').innerHTML = `
       <label class="confirm-check"><input type="checkbox" data-acknowledgement /><span class="check-icon">✓</span><span>I understand that I do not need to apply separately through the job portal. If I am shortlisted, HR will contact me directly.</span></label>
-      <label class="confirm-check"><input type="checkbox" data-acknowledgement /><span class="check-icon">✓</span><span>I understand that Kushagra cannot track my application status. I will not follow up with him for updates; if I am shortlisted, HR will contact me directly.</span></label>`;
+      <label class="confirm-check"><input type="checkbox" data-acknowledgement /><span class="check-icon">✓</span><span>I understand that Kushagra cannot track my application status. I will not follow up with him for updates; if I am shortlisted, HR will contact me directly.</span></label>
+      <label class="confirm-check"><input type="checkbox" data-acknowledgement /><span class="check-icon">✓</span><span>The job link I pasted is real and still open. It is not closed, too old, or a fake or dummy link.</span></label>`;
     startReadingTimer(ACKNOWLEDGEMENT_MINIMUM_MS);
     updateChecklistAction();
   }
