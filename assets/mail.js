@@ -100,13 +100,6 @@
     }
   }
 
-  function jobIdFromUrl(value) {
-    const url = new URL(value);
-    if (!url.hostname.endsWith('linkedin.com')) return '';
-    const match = url.pathname.match(/^\/jobs\/view\/(?:[^/]*-)?(\d{6,19})\/?$/);
-    return match ? match[1] : url.searchParams.get('currentJobId') || '';
-  }
-
   function isValidPayload(payload) {
     return payload?.v === 2 &&
       typeof payload.roleUrl === 'string' && payload.roleUrl.length <= 500 && isRoleUrl(payload.roleUrl) &&
@@ -117,8 +110,7 @@
   }
 
   function buildEmail(payload) {
-    const jobId = jobIdFromUrl(payload.roleUrl);
-    const subject = jobId ? `Referral | Job ID ${jobId}` : 'Referral request';
+    const subject = 'Referral request';
     const body = [
       'Hi Team,',
       '',
