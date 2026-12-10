@@ -122,8 +122,6 @@
     const body = [
       'Hi Team,',
       '',
-      `Role link: ${payload.roleUrl}`,
-      '',
       payload.candidate.writeUp,
       '',
       'PROFICIENCY (SELF-RATED BY CANDIDATE)',

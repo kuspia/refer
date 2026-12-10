@@ -496,7 +496,8 @@ footer { padding: 34px; text-align: center; color: #8b928d; font: 10px "DM Mono"
 .gmail-ready-copy { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
 .email-line { display: grid; grid-template-columns: 72px 1fr; gap: 12px; padding: 11px 15px; border-bottom: 1px solid var(--line); font-size: 11px; }
 .email-line span { color: #8b928d; }
-.email-line a { color: #1f6f43; overflow-wrap: anywhere; }
+.role-check { margin: 0 0 14px; font-size: 12px; color: #8b928d; }
+.role-check a { color: #1f6f43; font-weight: 600; overflow-wrap: anywhere; }
 .email-body { max-height: 410px; overflow: auto; padding: 20px; white-space: pre-wrap; color: #455049; background: #fbfcf8; font: 11px/1.75 "DM Mono", monospace; }
 .mail-actions { padding: 22px 30px; display: flex; align-items: center; justify-content: space-between; gap: 20px; border-top: 1px solid var(--line); background: #fafbf7; }
 .mail-actions p { margin: 0; max-width: 410px; color: #7d857f; font-size: 10px; line-height: 1.5; }
