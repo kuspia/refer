@@ -248,7 +248,8 @@
     document.querySelector('#review-list').innerHTML = `
       <label class="confirm-check"><input type="checkbox" data-confirm-check /><span class="check-icon">✓</span><span>The recommendation is written in the third person, is clear, neatly written, and checked for spelling and grammar errors.</span></label>
       <label class="confirm-check"><input type="checkbox" data-confirm-check /><span class="check-icon">✓</span><span>Latest résumé is public and includes email, phone, GitHub, and LinkedIn.</span></label>
-      <label class="confirm-check"><input type="checkbox" data-confirm-check /><span class="check-icon">✓</span><span>The communication and problem-solving proficiency ratings are truthful and not misleading to the best of my knowledge.</span></label>`;
+      <label class="confirm-check"><input type="checkbox" data-confirm-check /><span class="check-icon">✓</span><span>The communication and problem-solving proficiency ratings are truthful and not misleading to the best of my knowledge.</span></label>
+      <label class="confirm-check"><input type="checkbox" data-confirm-check /><span class="check-icon">✓</span><span>The job link I pasted is real and still open. It is not closed, too old, or a fake or dummy link.</span></label>`;
     startReadingTimer(DETAILS_REVIEW_MINIMUM_MS);
     updateChecklistAction();
     confirmDialog.showModal();
