@@ -149,6 +149,9 @@
     const email = buildEmail(payload);
     text('preview-to', RECIPIENT);
     text('preview-cc', CC);
+    const roleLink = document.getElementById('preview-role');
+    roleLink.href = payload.roleUrl;
+    roleLink.textContent = `${payload.roleUrl} ↗`;
     text('preview-subject', email.subject);
     text('preview-body', email.body);
     document.title = 'Referral ready · Open in Gmail';
