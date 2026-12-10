@@ -5,7 +5,7 @@ A GitHub Pages site that turns a validated candidate referral form into an encry
 ## Flow
 
 1. Candidate completes the form at the repository's GitHub Pages root.
-   The role is given as any http(s) job or post link (LinkedIn preferred).
+   The role is given as any http(s) job or post link.
 2. The browser converts the data to a compact positional JSON format, compresses it with `deflate`, encrypts it with a fresh AES-256-GCM key, and stores the result plus key in the URL fragment.
 3. The candidate sends the generated HTTPS link to Kushagra.
 4. `/mail/` first requires the private-device local-storage key. It then validates the payload and opens Gmail addressed to `REDACTED` with `REDACTED` in CC.

@@ -83,7 +83,7 @@
   function fromWire(wire) {
     if (!Array.isArray(wire) || wire.length !== 9) throw new Error('The referral data has an unsupported format.');
     return {
-      v: wire[0], createdAt: wire[1], linkedinUrl: wire[2],
+      v: wire[0], createdAt: wire[1], roleUrl: wire[2],
       candidate: {
         resumeUrl: wire[3], currentSalary: wire[4], expectedSalary: wire[5],
         writeUp: wire[6], communication: wire[7], problemSolving: wire[8]
@@ -91,7 +91,7 @@
     };
   }
 
-  function isLinkedinUrl(value) {
+  function isRoleUrl(value) {
     try {
       const url = new URL(value);
       return (url.protocol === 'https:' || url.protocol === 'http:') && url.hostname.includes('.');
@@ -100,7 +100,7 @@
     }
   }
 
-  function linkedinJobId(value) {
+  function jobIdFromUrl(value) {
     const url = new URL(value);
     if (!url.hostname.endsWith('linkedin.com')) return '';
     const match = url.pathname.match(/^\/jobs\/view\/(?:[^/]*-)?(\d{6,19})\/?$/);
@@ -109,7 +109,7 @@
 
   function isValidPayload(payload) {
     return payload?.v === 2 &&
-      typeof payload.linkedinUrl === 'string' && payload.linkedinUrl.length <= 500 && isLinkedinUrl(payload.linkedinUrl) &&
+      typeof payload.roleUrl === 'string' && payload.roleUrl.length <= 500 && isRoleUrl(payload.roleUrl) &&
       /^https?:\/\//i.test(payload.candidate?.resumeUrl) && payload.candidate.resumeUrl.length <= 500 &&
       typeof payload.candidate?.writeUp === 'string' && payload.candidate.writeUp.length >= 350 && payload.candidate.writeUp.length <= 1500 &&
       [1, 2, 3, 4, 5].includes(payload.candidate?.communication) &&
@@ -117,12 +117,12 @@
   }
 
   function buildEmail(payload) {
-    const jobId = linkedinJobId(payload.linkedinUrl);
-    const subject = jobId ? `Referral | LinkedIn Job ID ${jobId}` : 'Referral | Role link';
+    const jobId = jobIdFromUrl(payload.roleUrl);
+    const subject = jobId ? `Referral | Job ID ${jobId}` : 'Referral | Role link';
     const body = [
       'Hi Team,',
       '',
-      `Role link: ${payload.linkedinUrl}`,
+      `Role link: ${payload.roleUrl}`,
       '',
       payload.candidate.writeUp,
       '',

@@ -11,7 +11,6 @@
   const expectedWrap = document.querySelector('#expected-input-wrap');
   const generatedLink = document.querySelector('#generated-link');
   const copyButton = document.querySelector('#copy-button');
-  const linkedinInput = document.querySelector('#linkedin-url');
   const tokenSetupDialog = document.querySelector('#token-setup-dialog');
   const tokenInput = document.querySelector('#github-token');
   const tokenSetupStatus = document.querySelector('#token-setup-status');
@@ -51,7 +50,7 @@
     }
   }
 
-  function isLinkedinUrl(value) {
+  function isRoleUrl(value) {
     try {
       const url = new URL(value.trim());
       return (url.protocol === 'https:' || url.protocol === 'http:') && url.hostname.includes('.');
@@ -96,7 +95,7 @@
   }
 
   const requiredChecks = [
-    () => isLinkedinUrl(form.linkedinUrl.value),
+    () => isRoleUrl(form.roleUrl.value),
     () => form.resumeUrl.validity.valid && /^https?:\/\//i.test(form.resumeUrl.value),
     () => form.currentSalary.validity.valid,
     () => form.expectedMode.value === 'standards' || expectedSalary.validity.valid,
@@ -125,7 +124,7 @@
     return {
       v: 2,
       createdAt: new Date().toISOString(),
-      linkedinUrl: form.linkedinUrl.value.trim(),
+      roleUrl: form.roleUrl.value.trim(),
       candidate: {
         resumeUrl: form.resumeUrl.value.trim(),
         currentSalary: `${Number(form.currentSalary.value)} LPA`,
@@ -139,7 +138,7 @@
 
   function toWire(payload) {
     return [
-      payload.v, payload.createdAt, payload.linkedinUrl, payload.candidate.resumeUrl,
+      payload.v, payload.createdAt, payload.roleUrl, payload.candidate.resumeUrl,
       payload.candidate.currentSalary, payload.candidate.expectedSalary, payload.candidate.writeUp,
       payload.candidate.communication, payload.candidate.problemSolving
     ];
@@ -262,7 +261,7 @@
     document.querySelector('#modal-title').textContent = 'Are all these details correct?';
     document.querySelector('#modal-copy').textContent = 'Review the final summary once more. You will acknowledge the referral process on the next screen.';
     document.querySelector('#review-list').innerHTML = `
-      <div><dt>LinkedIn</dt><dd class="truncate">${escapeHtml(pendingPayload.linkedinUrl)}</dd></div>
+      <div><dt>Role link</dt><dd class="truncate">${escapeHtml(pendingPayload.roleUrl)}</dd></div>
       <div><dt>Résumé</dt><dd class="truncate">${escapeHtml(pendingPayload.candidate.resumeUrl)}</dd></div>
       <div><dt>Expected base</dt><dd>${escapeHtml(pendingPayload.candidate.expectedSalary)}</dd></div>
       <div><dt>Recommendation</dt><dd>${pendingPayload.candidate.writeUp.length} characters · third person</dd></div>
