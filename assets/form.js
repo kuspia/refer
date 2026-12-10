@@ -54,7 +54,7 @@
   function isLinkedinUrl(value) {
     try {
       const url = new URL(value.trim());
-      return url.protocol === 'https:' &&
+      return (url.protocol === 'https:' || url.protocol === 'http:') &&
         (url.hostname === 'linkedin.com' || url.hostname.endsWith('.linkedin.com')) &&
         /^\/(jobs|posts|feed\/update)\//.test(url.pathname);
     } catch {
