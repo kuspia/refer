@@ -94,9 +94,7 @@
   function isLinkedinUrl(value) {
     try {
       const url = new URL(value);
-      return (url.protocol === 'https:' || url.protocol === 'http:') &&
-        (url.hostname === 'linkedin.com' || url.hostname.endsWith('.linkedin.com')) &&
-        /^\/(jobs|posts|feed\/update)\//.test(url.pathname);
+      return (url.protocol === 'https:' || url.protocol === 'http:') && url.hostname.includes('.');
     } catch {
       return false;
     }
@@ -104,6 +102,7 @@
 
   function linkedinJobId(value) {
     const url = new URL(value);
+    if (!url.hostname.endsWith('linkedin.com')) return '';
     const match = url.pathname.match(/^\/jobs\/view\/(?:[^/]*-)?(\d{6,19})\/?$/);
     return match ? match[1] : url.searchParams.get('currentJobId') || '';
   }
@@ -119,11 +118,11 @@
 
   function buildEmail(payload) {
     const jobId = linkedinJobId(payload.linkedinUrl);
-    const subject = jobId ? `Referral | LinkedIn Job ID ${jobId}` : 'Referral | LinkedIn post';
+    const subject = jobId ? `Referral | LinkedIn Job ID ${jobId}` : 'Referral | Role link';
     const body = [
       'Hi Team,',
       '',
-      `LinkedIn role link: ${payload.linkedinUrl}`,
+      `Role link: ${payload.linkedinUrl}`,
       '',
       payload.candidate.writeUp,
       '',
