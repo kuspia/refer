@@ -1,8 +1,7 @@
 (function () {
   'use strict';
 
-  const RECIPIENT = 'REDACTED';
-  const CC = 'REDACTED';
+  const HR_MAIL_API = 'https://api.github.com/repos/kuspia/refer/actions/variables/HR_MAIL';
   const REFERRER_NAME = 'Kushagra Shukla';
   const GITHUB_TOKEN_KEY = 'kushagraReferralContentsToken';
   const REPOSITORY_API = 'https://api.github.com/repos/kuspia/refer';
@@ -136,7 +135,17 @@
     document.getElementById(elementId).textContent = value;
   }
 
-  function render(payload) {
+  async function fetchHrMail(githubToken) {
+    const response = await fetch(HR_MAIL_API, { headers: githubHeaders(githubToken), cache: 'no-store' });
+    if (!response.ok) throw new Error(response.status === 403 || response.status === 404
+      ? 'Your saved GitHub token cannot read HR_MAIL. Add Variables: Read access for kuspia/refer to the token.'
+      : `GitHub returned ${response.status} while loading HR_MAIL.`);
+    const addresses = String((await response.json()).value || '').split(',').map((address) => address.trim()).filter(Boolean);
+    if (addresses.length === 0) throw new Error('HR_MAIL is empty.');
+    return { to: addresses[0], cc: addresses.slice(1).join(',') };
+  }
+
+  function render(payload, { to: RECIPIENT, cc: CC }) {
     const email = buildEmail(payload);
     text('preview-to', RECIPIENT);
     text('preview-cc', CC);
@@ -226,7 +235,7 @@
     try {
       const payload = fromWire(await window.ReferralCodec.unpack(token, authorizedGithubToken));
       if (!isValidPayload(payload)) throw new Error('The referral data does not pass validation. Please ask the candidate to generate a new link.');
-      render(payload);
+      render(payload, await fetchHrMail(authorizedGithubToken));
     } catch (error) {
       showError(error.message || 'The secure link is incomplete or damaged.');
     }

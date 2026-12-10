@@ -8,7 +8,7 @@ A GitHub Pages site that turns a validated candidate referral form into an encry
    The role is given as any http(s) job or post link.
 2. The browser converts the data to a compact positional JSON format, compresses it with `deflate`, encrypts it with a fresh AES-256-GCM key, and stores the result plus key in the URL fragment.
 3. The candidate sends the generated HTTPS link to Kushagra.
-4. `/mail/` first requires the private-device local-storage key. It then validates the payload and opens Gmail addressed to `REDACTED` with `REDACTED` in CC.
+4. `/mail/` first requires the private-device local-storage key. It then validates the payload and loads the `HR_MAIL` repository variable (comma-separated; first address is To, the rest CC) with the device token and opens Gmail.
 
 No candidate data is sent anywhere. The fragment is not included in HTTP requests, though anyone who receives the complete URL can technically decrypt its contents outside this UI.
 
