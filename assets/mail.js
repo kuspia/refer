@@ -118,7 +118,7 @@
 
   function buildEmail(payload) {
     const jobId = jobIdFromUrl(payload.roleUrl);
-    const subject = jobId ? `Referral | Job ID ${jobId}` : 'Referral | Role link';
+    const subject = jobId ? `Referral | Job ID ${jobId}` : 'Referral request';
     const body = [
       'Hi Team,',
       '',
