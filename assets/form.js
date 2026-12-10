@@ -11,14 +11,13 @@
   const expectedWrap = document.querySelector('#expected-input-wrap');
   const generatedLink = document.querySelector('#generated-link');
   const copyButton = document.querySelector('#copy-button');
-  const roleSelect = document.querySelector('#job-role');
+  const linkedinInput = document.querySelector('#linkedin-url');
   const tokenSetupDialog = document.querySelector('#token-setup-dialog');
   const tokenInput = document.querySelector('#github-token');
   const tokenSetupStatus = document.querySelector('#token-setup-status');
   const GITHUB_TOKEN_KEY = 'kushagraReferralContentsToken';
   const REPOSITORY_API = 'https://api.github.com/repos/kuspia/refer';
   const COUNTER_URL = 'https://raw.githubusercontent.com/kuspia/refer/main/data/counter.json';
-  const OFFICIAL_JOBS_API = 'https://kushagra-referral-jobs.kuspia-referral.workers.dev/jobs';
   const DETAILS_REVIEW_MINIMUM_MS = 15000;
   const ACKNOWLEDGEMENT_MINIMUM_MS = 15000;
   const READING_CYCLE_MS = 3000;
@@ -30,7 +29,6 @@
   let readingTimer = null;
   const readingAnimationTimers = new Set();
   let readingGateComplete = false;
-  const officialRoles = new Map();
 
   function githubHeaders(token) {
     return {
@@ -53,52 +51,15 @@
     }
   }
 
-  async function loadOfficialRoles() {
+  function isLinkedinUrl(value) {
     try {
-      roleSelect.innerHTML = '<option value="">Loading current smallcase roles…</option>';
-      roleSelect.disabled = true;
-      const jobsUrl = new URL(OFFICIAL_JOBS_API);
-      jobsUrl.searchParams.set('fresh', Date.now());
-      const response = await fetch(jobsUrl, { cache: 'no-store' });
-      if (!response.ok) throw new Error(`Role list returned ${response.status}.`);
-      const data = await response.json();
-      if (!Array.isArray(data.jobs) || data.jobs.length === 0) throw new Error('No active roles were returned.');
-      officialRoles.clear();
-      roleSelect.innerHTML = '<option value="">Select an active smallcase role</option>';
-      data.jobs.forEach((job) => {
-        const id = String(job.id);
-        if (!/^\d{1,19}$/.test(id) || typeof job.title !== 'string' || !job.title.trim()) return;
-        officialRoles.set(id, job.title.trim());
-        const option = document.createElement('option');
-        option.value = id;
-        option.textContent = `${job.title.trim()} · Job ID ${id}`;
-        roleSelect.append(option);
-      });
-      if (officialRoles.size === 0) throw new Error('The official role list is invalid.');
-      roleSelect.disabled = false;
-    } catch (error) {
-      roleSelect.innerHTML = '<option value="">Official roles unavailable — reload the page</option>';
-      roleSelect.disabled = true;
+      const url = new URL(value.trim());
+      return url.protocol === 'https:' &&
+        (url.hostname === 'linkedin.com' || url.hostname.endsWith('.linkedin.com')) &&
+        /^\/(jobs|posts|feed\/update)\//.test(url.pathname);
+    } catch {
+      return false;
     }
-    updateFormState();
-  }
-
-  function syncSelectedRole() {
-    const title = officialRoles.get(roleSelect.value) || '';
-    form.jobId.value = title ? roleSelect.value : '';
-    form.jobTitle.value = title;
-    updateFormState();
-  }
-
-  async function payloadHasOfficialRole(payload) {
-    const jobsUrl = new URL(OFFICIAL_JOBS_API);
-    jobsUrl.searchParams.set('fresh', Date.now());
-    const response = await fetch(jobsUrl, { cache: 'no-store' });
-    if (!response.ok) throw new Error('The official role list could not be verified. Reload the page and try again.');
-    const data = await response.json();
-    return Array.isArray(data.jobs) && data.jobs.some((job) =>
-      String(job.id) === payload.job.id && job.title === payload.job.title
-    );
   }
 
   function openTokenSetupIfRequested() {
@@ -137,8 +98,7 @@
   }
 
   const requiredChecks = [
-    () => /^\d{1,19}$/.test(form.jobId.value) && officialRoles.has(form.jobId.value),
-    () => officialRoles.get(form.jobId.value) === form.jobTitle.value,
+    () => isLinkedinUrl(form.linkedinUrl.value),
     () => form.resumeUrl.validity.valid && /^https?:\/\//i.test(form.resumeUrl.value),
     () => form.currentSalary.validity.valid,
     () => form.expectedMode.value === 'standards' || expectedSalary.validity.valid,
@@ -165,16 +125,10 @@
 
   function readPayload() {
     return {
-      v: 1,
+      v: 2,
       createdAt: new Date().toISOString(),
-      job: {
-        id: form.jobId.value.trim(),
-        title: form.jobTitle.value.trim(),
-        description: ''
-      },
+      linkedinUrl: form.linkedinUrl.value.trim(),
       candidate: {
-        name: '',
-        email: '',
         resumeUrl: form.resumeUrl.value.trim(),
         currentSalary: `${Number(form.currentSalary.value)} LPA`,
         expectedSalary: form.expectedMode.value === 'standards' ? 'As per company standards' : `${Number(expectedSalary.value)} LPA`,
@@ -185,12 +139,9 @@
     };
   }
 
-  // Positional wire format keeps the self-contained URL as short as possible.
   function toWire(payload) {
     return [
-      payload.v, payload.createdAt,
-      payload.job.id, payload.job.title, payload.job.description,
-      payload.candidate.name, payload.candidate.email, payload.candidate.resumeUrl,
+      payload.v, payload.createdAt, payload.linkedinUrl, payload.candidate.resumeUrl,
       payload.candidate.currentSalary, payload.candidate.expectedSalary, payload.candidate.writeUp,
       payload.candidate.communication, payload.candidate.problemSolving
     ];
@@ -313,7 +264,7 @@
     document.querySelector('#modal-title').textContent = 'Are all these details correct?';
     document.querySelector('#modal-copy').textContent = 'Review the final summary once more. You will acknowledge the referral process on the next screen.';
     document.querySelector('#review-list').innerHTML = `
-      <div><dt>Role</dt><dd>${escapeHtml(pendingPayload.job.title)} · #${escapeHtml(pendingPayload.job.id)}</dd></div>
+      <div><dt>LinkedIn</dt><dd class="truncate">${escapeHtml(pendingPayload.linkedinUrl)}</dd></div>
       <div><dt>Résumé</dt><dd class="truncate">${escapeHtml(pendingPayload.candidate.resumeUrl)}</dd></div>
       <div><dt>Expected base</dt><dd>${escapeHtml(pendingPayload.candidate.expectedSalary)}</dd></div>
       <div><dt>Recommendation</dt><dd>${pendingPayload.candidate.writeUp.length} characters · third person</dd></div>
@@ -335,15 +286,7 @@
 
   async function createLink() {
     confirmButton.disabled = true;
-    confirmButton.textContent = 'Verifying role…';
     try {
-      if (!await payloadHasOfficialRole(pendingPayload)) {
-        confirmDialog.close();
-        pendingPayload = null;
-        alert('Link not generated. Select an active role whose Job ID and title exactly match the official smallcase careers listing.');
-        roleSelect.focus();
-        return;
-      }
       confirmButton.textContent = 'Encrypting…';
       const token = await window.ReferralCodec.pack(toWire(pendingPayload));
       const mailPage = new URL('./mail/', window.location.href);
@@ -380,7 +323,6 @@
 
   form.addEventListener('input', updateFormState);
   form.addEventListener('change', updateFormState);
-  roleSelect.addEventListener('change', syncSelectedRole);
   document.querySelectorAll('input[name="expectedMode"]').forEach((radio) => radio.addEventListener('change', updateExpectedMode));
   document.querySelectorAll('[data-rating-group]').forEach((group) => {
     group.addEventListener('change', () => {
@@ -420,7 +362,6 @@
   document.querySelector('#done-button').addEventListener('click', () => {
     successDialog.close();
     form.reset();
-    syncSelectedRole();
     pendingPayload = null;
     confirmationStep = 1;
     generatedLink.value = '';
@@ -439,7 +380,7 @@
   });
   document.querySelector('#close-token-setup').addEventListener('click', () => tokenSetupDialog.close());
   updateExpectedMode();
-  loadOfficialRoles();
+  updateFormState();
   loadReferralCount();
   openTokenSetupIfRequested();
 })();

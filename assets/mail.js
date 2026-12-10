@@ -2,11 +2,11 @@
   'use strict';
 
   const RECIPIENT = 'REDACTED';
+  const CC = 'REDACTED';
   const REFERRER_NAME = 'Kushagra Shukla';
   const GITHUB_TOKEN_KEY = 'kushagraReferralContentsToken';
   const COUNTER_API = 'https://api.github.com/repos/kuspia/refer/contents/data/counter.json';
   const COUNTER_PUBLIC_URL = 'https://raw.githubusercontent.com/kuspia/refer/main/data/counter.json';
-  const OFFICIAL_JOBS_API = 'https://kushagra-referral-jobs.kuspia-referral.workers.dev/jobs';
   const loadingState = document.querySelector('#loading-state');
   const errorState = document.querySelector('#error-state');
   const restrictedState = document.querySelector('#restricted-state');
@@ -81,24 +81,36 @@
   }
 
   function fromWire(wire) {
-    if (!Array.isArray(wire) || wire.length !== 13) throw new Error('The referral data has an unsupported format.');
+    if (!Array.isArray(wire) || wire.length !== 9) throw new Error('The referral data has an unsupported format.');
     return {
-      v: wire[0], createdAt: wire[1],
-      job: { id: wire[2], title: wire[3], description: wire[4] },
+      v: wire[0], createdAt: wire[1], linkedinUrl: wire[2],
       candidate: {
-        name: wire[5], email: wire[6], resumeUrl: wire[7], currentSalary: wire[8],
-        expectedSalary: wire[9], writeUp: wire[10], communication: wire[11], problemSolving: wire[12]
+        resumeUrl: wire[3], currentSalary: wire[4], expectedSalary: wire[5],
+        writeUp: wire[6], communication: wire[7], problemSolving: wire[8]
       }
     };
   }
 
+  function isLinkedinUrl(value) {
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' &&
+        (url.hostname === 'linkedin.com' || url.hostname.endsWith('.linkedin.com')) &&
+        /^\/(jobs|posts|feed\/update)\//.test(url.pathname);
+    } catch {
+      return false;
+    }
+  }
+
+  function linkedinJobId(value) {
+    const url = new URL(value);
+    const match = url.pathname.match(/^\/jobs\/view\/(?:[^/]*-)?(\d{6,19})\/?$/);
+    return match ? match[1] : url.searchParams.get('currentJobId') || '';
+  }
+
   function isValidPayload(payload) {
-    return payload?.v === 1 &&
-      /^\d{1,19}$/.test(payload.job?.id) &&
-      typeof payload.job?.title === 'string' && payload.job.title.length <= 100 &&
-      typeof payload.job?.description === 'string' && payload.job.description.length <= 200 &&
-      typeof payload.candidate?.name === 'string' && payload.candidate.name.length <= 100 &&
-      typeof payload.candidate?.email === 'string' && payload.candidate.email.length <= 254 &&
+    return payload?.v === 2 &&
+      typeof payload.linkedinUrl === 'string' && payload.linkedinUrl.length <= 500 && isLinkedinUrl(payload.linkedinUrl) &&
       /^https?:\/\//i.test(payload.candidate?.resumeUrl) && payload.candidate.resumeUrl.length <= 500 &&
       typeof payload.candidate?.writeUp === 'string' && payload.candidate.writeUp.length >= 350 && payload.candidate.writeUp.length <= 1500 &&
       [1, 2, 3, 4, 5].includes(payload.candidate?.communication) &&
@@ -106,9 +118,12 @@
   }
 
   function buildEmail(payload) {
-    const subject = `Referral | Job ID ${payload.job.id} | ${payload.job.title}`;
+    const jobId = linkedinJobId(payload.linkedinUrl);
+    const subject = jobId ? `Referral | LinkedIn Job ID ${jobId}` : 'Referral | LinkedIn post';
     const body = [
       'Hi Team,',
+      '',
+      `LinkedIn role link: ${payload.linkedinUrl}`,
       '',
       payload.candidate.writeUp,
       '',
@@ -134,11 +149,12 @@
   function render(payload) {
     const email = buildEmail(payload);
     text('preview-to', RECIPIENT);
+    text('preview-cc', CC);
     text('preview-subject', email.subject);
     text('preview-body', email.body);
     document.title = 'Referral ready · Open in Gmail';
-    const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(RECIPIENT)}&su=${encodeURIComponent(email.subject)}&body=${encodeURIComponent(email.body)}`;
-    const mailtoUrl = `mailto:${RECIPIENT}?subject=${encodeURIComponent(email.subject)}&body=${encodeURIComponent(email.body)}`;
+    const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(RECIPIENT)}&cc=${encodeURIComponent(CC)}&su=${encodeURIComponent(email.subject)}&body=${encodeURIComponent(email.body)}`;
+    const mailtoUrl = `mailto:${RECIPIENT}?cc=${encodeURIComponent(CC)}&subject=${encodeURIComponent(email.subject)}&body=${encodeURIComponent(email.body)}`;
     const isAndroid = /Android/i.test(navigator.userAgent);
     composeLink.href = isAndroid ? mailtoUrl : gmailUrl;
     composeLink.innerHTML = isAndroid
@@ -187,16 +203,6 @@
     return localStorage.getItem(GITHUB_TOKEN_KEY)?.trim() || '';
   }
 
-  async function verifyOfficialRole(payload) {
-    const jobsUrl = new URL(OFFICIAL_JOBS_API);
-    jobsUrl.searchParams.set('fresh', Date.now());
-    const response = await fetch(jobsUrl, { cache: 'no-store' });
-    if (!response.ok) throw new Error('The official role list is unavailable. Reload this page before opening Gmail.');
-    const data = await response.json();
-    const matches = Array.isArray(data.jobs) && data.jobs.some((job) => String(job.id) === payload.job.id && job.title === payload.job.title);
-    if (!matches) throw new Error('This Job ID and title do not match an active role in the official smallcase careers listing. Do not send this referral.');
-  }
-
   async function init() {
     loadReferralCount();
     authorizedGithubToken = getConfiguredDeviceToken();
@@ -216,7 +222,6 @@
     try {
       const payload = fromWire(await window.ReferralCodec.unpack(token));
       if (!isValidPayload(payload)) throw new Error('The referral data does not pass validation. Please ask the candidate to generate a new link.');
-      await verifyOfficialRole(payload);
       render(payload);
     } catch (error) {
       showError(error.message || 'The secure link is incomplete or damaged.');
