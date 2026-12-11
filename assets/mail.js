@@ -155,7 +155,7 @@
       const box = document.createElement('input');
       box.type = 'checkbox';
       box.value = address;
-      box.checked = true;
+      box.checked = false;
       label.append(box, document.createTextNode(` ${address}`));
       toList.append(label);
     });
