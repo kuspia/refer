@@ -139,20 +139,36 @@
       : `GitHub returned ${response.status} while loading HR_MAIL.`);
     const addresses = String((await response.json()).value || '').split(',').map((address) => address.trim()).filter(Boolean);
     if (addresses.length === 0) throw new Error('HR_MAIL is empty.');
-    return { to: addresses[0], cc: addresses.slice(1).join(',') };
+    return addresses;
   }
 
-  function render(payload, { to: RECIPIENT, cc: CC }) {
+  function render(payload, addresses) {
     const email = buildEmail(payload);
-    text('preview-to', RECIPIENT);
-    text('preview-cc', CC);
+    const toList = document.getElementById('preview-to');
+    toList.innerHTML = '';
+    addresses.forEach((address) => {
+      const label = document.createElement('label');
+      label.className = 'recipient-option';
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.value = address;
+      box.checked = true;
+      label.append(box, document.createTextNode(` ${address}`));
+      toList.append(label);
+    });
     text('preview-subject', email.subject);
     text('preview-body', email.body);
     document.title = 'Referral ready · Open in Gmail';
-    const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(RECIPIENT)}&cc=${encodeURIComponent(CC)}&su=${encodeURIComponent(email.subject)}&body=${encodeURIComponent(email.body)}`;
-    const mailtoUrl = `mailto:${RECIPIENT}?cc=${encodeURIComponent(CC)}&subject=${encodeURIComponent(email.subject)}&body=${encodeURIComponent(email.body)}`;
     const isAndroid = /Android/i.test(navigator.userAgent);
-    composeLink.href = isAndroid ? mailtoUrl : gmailUrl;
+    const selected = () => [...toList.querySelectorAll('input:checked')].map((box) => box.value).join(',');
+    const gmailUrl = () => `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(selected())}&su=${encodeURIComponent(email.subject)}&body=${encodeURIComponent(email.body)}`;
+    const mailtoUrl = () => `mailto:${selected()}?subject=${encodeURIComponent(email.subject)}&body=${encodeURIComponent(email.body)}`;
+    const refreshLink = () => {
+      composeLink.href = isAndroid ? mailtoUrl() : gmailUrl();
+      composeLink.classList.toggle('is-busy', !selected());
+    };
+    toList.addEventListener('change', refreshLink);
+    refreshLink();
     composeLink.innerHTML = isAndroid
       ? 'Open in Android email app <span aria-hidden="true">↗</span>'
       : 'Open in Gmail <span aria-hidden="true">↗</span>';
@@ -161,6 +177,7 @@
       composeLink.removeAttribute('rel');
       composeLink.addEventListener('click', async (event) => {
         event.preventDefault();
+        if (!selected()) return;
         composeLink.classList.add('is-busy');
         composeLink.textContent = 'Updating counter…';
         try {
@@ -170,10 +187,11 @@
         } finally {
           composeLink.classList.remove('is-busy');
           composeLink.innerHTML = 'Open in Android email app <span aria-hidden="true">↗</span>';
-          window.location.assign(mailtoUrl);
+          window.location.assign(mailtoUrl());
         }
       });
     } else {
+      composeLink.addEventListener('click', (event) => { if (!selected()) event.preventDefault(); });
       composeLink.target = '_blank';
       composeLink.rel = 'noopener noreferrer';
     }
